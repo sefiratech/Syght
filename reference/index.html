@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b0911"><meta name="description" content="Draw your own sigil, choose eight symbols and turn your screen into a black mirror. Syght’s mirror engine is written in Blood."><title>Syght · Scrying Mirror</title>
+<style>
+:root{color-scheme:dark;--ink:#f1eae2;--muted:#b0a6bc;--line:#302938;--gold:#e3bf87;--panel:#110e18;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.5 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;accent-color:var(--gold);-webkit-tap-highlight-color:transparent}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:none;border:none;padding:0;transition:color .2s,background-color .2s,border-color .2s}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ecd09d;outline-offset:4px}
+button:hover{color:#ffdfae}.ico{width:19px;height:19px;flex:none;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+header,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:74px;padding:0 3.2vw;background:#0c0a11;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:15px;color:#edd1a6;font:23px var(--serif);letter-spacing:.23em}
+.brand svg{width:47px;height:43px;color:var(--gold)}
+nav{display:flex;gap:22px;align-items:center}nav button{font-size:14px;color:#ded6e4;min-height:44px}nav button svg{color:#d8b885}nav>span{height:19px;width:1px;background:#443b4d}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(348px,30vw,430px);min-height:calc(100svh - 74px)}
+#stage{background:#080710;position:relative;isolation:isolate;overflow:hidden;min-height:595px}
+#sky,#space,#frame,#points{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#space{bottom:40px;height:auto;inset:0 0 40px}
+#frame{color:var(--hue);overflow:visible}#points{pointer-events:none}
+.sigil{position:absolute;transform:translate(-50%,-50%);color:var(--hue);pointer-events:auto;border-radius:50%;width:var(--hit);height:var(--hit);touch-action:manipulation}
+.sigil svg{overflow:visible;position:absolute;width:var(--sz);height:var(--sz);filter:drop-shadow(0 0 5px var(--halo));transition:transform .2s}
+.sigil:hover{color:var(--hue);background:#ffffff0e}.sigil:hover svg{transform:scale(1.09)}
+#hint{position:absolute;bottom:23px;left:0;width:100%;display:flex;justify-content:center;color:#c4b9cd;gap:10px;align-items:center;font-size:14px;text-shadow:0 1px 5px #000}
+#hint svg{color:var(--gold);width:16px}
+aside{padding:34px clamp(26px,3vw,48px);border-left:1px solid var(--line);display:flex;align-items:center;background:linear-gradient(160deg,#15111d,#0e0c13)}
+#settings{width:100%;max-width:440px;margin:auto;display:grid;gap:23px}
+h1,h2,h3,p{margin:0}h1,h2{font:normal 33px/1.1 var(--serif);letter-spacing:-.025em}
+.round{width:38px;height:38px;border-radius:50%;color:var(--muted);border:1px solid #393242}.round:hover{background:#282230}
+label,.label,.row{font-size:15px}output{color:var(--gold);font-size:14px;font-variant-numeric:tabular-nums}
+.field{display:grid;gap:10px}.select{position:relative;display:flex;align-items:center}.select .ico{position:absolute;pointer-events:none}.select .ico:first-child{left:15px;color:var(--gold)}.select .ico:last-child{right:14px;color:var(--muted)}
+select{font-size:16px;appearance:none;width:100%;height:47px;padding:0 39px 0 46px;background:#1e1927;border:1px solid #3b3447;border-radius:9px}
+select:hover{border-color:#695874}
+#swatches{display:flex;gap:min(4.5vw,19px);padding:4px 3px;justify-content:space-between}
+.swatch{position:relative;width:28px;height:28px;background:var(--c);border-radius:50%;border:1px solid #ffffff40}
+.swatch:before{content:'';position:absolute;inset:-8px;border-radius:50%}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px #17121e,0 0 0 4.5px var(--c)}
+.swatch:hover{transform:scale(1.05)}
+.sliders{display:grid;gap:16px}.range{display:grid;gap:4px}
+input[type=range]{width:100%;height:20px;cursor:pointer;appearance:none;margin:0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--gold) var(--v),#40384c var(--v));border-radius:4px}
+input[type=range]::-moz-range-track{height:4px;background:linear-gradient(to right,var(--gold) var(--v),#40384c var(--v));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-6px;width:16px;height:16px;border-radius:50%;background:#f2cf99;box-shadow:0 0 0 2px #1b1421}
+input[type=range]::-moz-range-thumb{border:0;width:16px;height:16px;border-radius:50%;background:#f2cf99}
+.options{display:grid;gap:15px;border-block:1px solid var(--line);padding:21px 0}
+.toggle{cursor:pointer;min-height:26px;gap:10px}.toggle span{display:flex;align-items:center;gap:10px}.toggle svg{color:#bfb1cd}
+input[type=checkbox]{appearance:none;margin:0;background:#393243;border:1px solid #4c4359;border-radius:18px;width:42px;height:24px;position:relative;cursor:pointer}
+input[type=checkbox]:before{content:'';width:16px;height:16px;background:#cbc3d4;position:absolute;left:3px;top:3px;border-radius:50%;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--gold);border-color:var(--gold)}
+input[type=checkbox]:checked:before{background:#201728;transform:translateX(18px)}
+.segments{display:flex;gap:6px}.segments button{flex:1;font-size:14px;min-height:41px;border:1px solid #3a3246;border-radius:8px;color:#d3c9dc}
+.segments button:hover,.choice:hover{background-color:#261e2c}
+.segments button[aria-pressed=true],.choice[aria-pressed=true]{color:#f4d5a5;border-color:#c4a275;background:#332922}
+.primary{font-weight:600;font-size:16px;display:flex;width:100%;border-radius:9px;min-height:52px;background:linear-gradient(103deg,#dab57d,#f2d5a6,#dfb880);color:#211822;gap:12px;border:1px solid #f0cf99}
+.primary:hover{color:#160f19;filter:brightness(1.06)}.primary .ico{height:22px;width:22px}
+.primary:disabled{opacity:.42;cursor:default}.foot{font-size:13px;color:var(--muted);text-align:center;margin-top:11px}
+dialog{position:fixed;background:#17121f;color:var(--ink);border:1px solid #51435e;width:min(456px,94vw);border-radius:18px;padding:26px;max-height:92dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#05030bd9;backdrop-filter:blur(6px)}
+dialog .row{margin-bottom:20px}dialog h2{font-size:28px}dialog h3{font-size:16px;color:var(--gold);font-weight:500;margin:18px 0 4px}
+dialog p{color:#d2c9dc}dialog .primary{margin-top:22px}
+#choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.choice{border:1px solid #403749;border-radius:9px;aspect-ratio:1;color:#e6cc9f;background:#100e17}.choice svg{width:70%;height:70%}
+#editor .segments{margin-bottom:16px}#edittools{display:flex;gap:8px;margin-top:15px;justify-content:space-between}#edittools button{color:#dfd1e6;font-size:14px;min-height:40px}
+#pad{display:block;touch-action:none;background:#000;border:1px solid #594961;border-radius:50%;width:min(64vw,300px);margin:0 auto;aspect-ratio:1}
+#edittools button[disabled]{opacity:.4}.notice{color:var(--gold);font-size:14px}#finish{text-align:center}
+#finish p{margin:14px auto}#finish .ico{color:var(--gold);width:44px;height:44px;margin-bottom:12px}
+body.live{overflow:hidden;background:black}
+.live header,.live aside,.live #hint,.live #sky{display:none}
+.live main{display:block;min-height:0}.live #stage{position:fixed;inset:0;height:auto;min-height:0;background:#000;cursor:none;touch-action:manipulation}
+.live #space{inset:0}.live .sigil{pointer-events:none}.live #points{opacity:var(--lum)}
+[hidden]{display:none!important}
+@media(max-height:800px) and (min-width:781px){#settings{gap:16px}aside{padding-block:20px}.sliders{gap:9px}.options{padding:14px 0;gap:12px}header{height:62px}main{min-height:calc(100svh - 62px)}}
+@media(max-width:780px){header{height:63px;padding:0 20px}.brand{font-size:18px;gap:9px}.brand svg{width:37px}nav{gap:14px}nav button{min-width:32px}#expand span{display:none}nav>span{display:none}
+main{display:block;min-height:0}#stage{height:min(106vw,570px);min-height:325px}#space{inset:0 0 35px}#hint{bottom:15px;font-size:13px}
+aside{border:0;border-top:1px solid var(--line);padding:24px max(24px,6vw) max(26px,env(safe-area-inset-bottom))}#settings{gap:20px}h1{font-size:29px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.sigil svg{left:50%;top:50%;transform:translate(-50%,-50%)}
+.sigil:hover svg{transform:translate(-50%,-50%) scale(1.09)}
+body.live .sigil svg{transform:translate(-50%,-50%)}
+@media(max-width:375px){aside{padding-inline:16px}#swatches{gap:10px}dialog{padding:16px}#tabs{gap:3px}#tabs button{padding-inline:3px;font-size:13px}}
+@media(orientation:landscape) and (max-height:540px) and (min-width:625px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) min(48vw,360px);align-items:start}
+ aside{padding:20px;border-left:1px solid var(--line)}
+ #stage{position:sticky;top:0;height:100vh;min-height:290px}
+ .live #stage{position:fixed;height:auto;min-height:0}
+}
+nav a{display:inline-flex;gap:7px;align-items:center;color:var(--gold);text-decoration:none;font-size:14px;min-height:42px}
+nav a:hover{text-decoration:underline}
+@media(max-width:500px){nav a span{display:none}nav{gap:11px}header{padding:0 13px}.brand{letter-spacing:.14em}}
+@media(max-width:344px){.brand svg{width:28px}nav{gap:7px}.brand{font-size:16px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="eye" viewBox="0 0 60 52"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 26Q30 -1 58 26Q30 53 2 26ZM13 14L9 9M22 10L20 4M47 14L51 9M38 10L40 4M13 38L9 43M22 42L20 48M47 38L51 43M38 42L40 48M30 10V0M30 42V52"/><circle cx="30" cy="26" r="10.5"/><path fill="currentColor" stroke="none" d="M30 17Q31 25 37 26Q31 27 30 35Q29 27 23 26Q29 25 30 17"/></g></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></symbol>
+<symbol id="expandIcon" viewBox="0 0 24 24"><path d="M9 3H3V9M15 3H21V9M3 15V21H9M15 21H21V15"/></symbol>
+<symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 11A8 8 0 1 1 5.5 17M4 5V11H10"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M19 16A9 9 0 0 1 8 4A9 9 0 1 0 19 16ZM17 2Q17 7 21 7Q17 7 17 12Q17 7 13 7Q17 7 17 2"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1Z"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M1 12C5 12 4 4 8 4S12 20 16 20S19 12 23 12"/></symbol>
+<symbol id="circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" stroke-dasharray="1 4"/></symbol>
+<symbol id="infinite" viewBox="0 0 24 24"><path d="M12 12C7 3 1 7 1 12S7 21 12 12S23 7 23 12S17 21 12 12Z"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg aria-hidden="true"><use href="#eye"/></svg>SYGHT</div>
+<nav><!--SOURCE--><button id="guideBtn"><svg class="ico"><use href="#book"/></svg>Guide</button><span></span><button id="expand" title="Full screen" aria-label="Full screen"><svg class="ico"><use href="#expandIcon"/></svg><span>Full screen</span></button></nav>
+</header>
+<main>
+<section id="stage" aria-label="Scrying mirror">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="space"><svg id="frame" aria-hidden="true"></svg><div id="points"></div></div>
+<button id="hint"><svg class="ico"><use href="#star"/></svg>Tap a symbol to change it</button>
+</section>
+<aside><div id="settings">
+<div class="row"><h1>Ritual setup</h1><button class="round" id="reset" title="Restore default settings" aria-label="Restore default settings"><svg class="ico"><use href="#resetIcon"/></svg></button></div>
+<div class="field"><label for="set">Symbol set</label><div class="select"><svg class="ico"><use href="#moon"/></svg><select id="set"><option>Celestial</option><option>Elements</option><option>Seals</option><option hidden>Custom</option></select><svg class="ico" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></svg></div></div>
+<div class="field"><div class="row"><span>Symbol color</span><output id="colorname">Antique gold</output></div><div id="swatches" role="group" aria-label="Symbol color"></div></div>
+<div class="sliders">
+<label class="range"><span class="row">Brightness<output id="lightVal"></output></span><input aria-label="Brightness" id="light" type="range" min="5" max="100" value="55"></label>
+<label class="range"><span class="row">Distance from center<output id="radiusVal"></output></span><input aria-label="Distance from center" id="radius" type="range" min="50" max="100" value="88"></label>
+<label class="range"><span class="row">Symbol size<output id="sizeVal"></output></span><input aria-label="Symbol size" id="size" type="range" min="50" max="150" step="5" value="100"></label>
+</div>
+<div class="options">
+<label class="toggle row"><span><svg class="ico"><use href="#circle"/></svg>Keep ring during ritual</span><input id="ring" type="checkbox" role="switch"></label>
+<label class="toggle row"><span><svg class="ico"><use href="#wave"/></svg>Slow pulse</span><input id="pulse" type="checkbox" role="switch"></label>
+</div>
+<div class="field"><span class="label">Duration</span><div class="segments" id="duration" role="group" aria-label="Duration"></div></div>
+<div><button id="begin" class="primary"><svg class="ico"><use href="#eye"/></svg>Begin ritual</button><p class="foot">Tap anywhere or use Back to end</p></div>
+</div></aside>
+</main>
+<dialog id="guide"><div class="row"><h2>Using the mirror</h2><button class="round close" aria-label="Close guide"><svg class="ico"><use href="#x"/></svg></button></div>
+<h3>Arrange the perimeter</h3><p>Choose a set, then tap any symbol to swap it or draw your own. Your latest custom arrangement is available under Custom in the symbol set menu. Use a dim level that feels comfortable. A larger screen brings the symbols farther into your peripheral vision.</p>
+<h3>Enter the ritual</h3><p>Let your gaze rest in the black center. Blink naturally. The sky and controls disappear, and the symbols spread to fit your screen. Pulse gently varies their brightness over 14 seconds.</p>
+<h3>Return when ready</h3><p>Tap anywhere or use Back to end. Stop if you feel uncomfortable. Choose ∞ for an untimed session.</p>
+<h3>Syght 1.1 · Written in Blood</h3><p>The same Blood engine runs on Android and in this browser using WebAssembly.</p><p>The center is pure black. OLED pixels can switch off there, while backlit screens may glow. This is a visual focus aid for contemplation. Settings and drawings stay on this device.</p>
+<button class="primary close">Back to setup</button></dialog>
+<dialog id="editor"><div class="row"><h2 id="place">Change symbol</h2><button class="round close" aria-label="Close symbol editor"><svg class="ico"><use href="#x"/></svg></button></div><div class="segments" id="tabs"></div><div id="choices"></div>
+<div id="sketch" hidden><svg id="pad" viewBox="0 0 100 100" aria-label="Draw a symbol with your finger or mouse"></svg><div id="edittools"><button id="undo">Undo stroke</button><button id="clear">Clear</button></div><button class="primary" id="apply">Use drawing</button></div></dialog>
+<dialog id="finish"><svg class="ico"><use href="#eye"/></svg><h2>Ritual complete</h2><p id="timeDone"></p><button class="primary close">Return to setup</button></dialog>
+<script>
+'use strict';
+const moduleBytes=Uint8Array.from(atob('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IgUQjICAgAAgA0EAKQPghcCAACIGNwMIAkAgBlANAEEAQgA3A+CFwIAAC0QAAAAAAABJQCEHAkAgAL1C////////////AINC//////////f/AFYNACABvUL///////////8Ag0L/////////9/8AVg0AIAAgACAAoiABIAGioJ9EAAAAAAAA8D9EAAAAAAAASUAgAiACRAAAAAAAAElAZBsgAkQAAAAAAADwP2MboyIHRAAAAAAAAPA/IAdEAAAAAAAA8D9kG6NEAAAAAAAASUCgIQcLAkBBACgCsIPAgABFDQACQAJAQQAoAsCHwIAADQBBACAFNwO4g8CAAAwBCyAFEIqAgIAACyAEDQAQi4CAgAALIANBEGoQjYCAgAACQEEAKQPghcCAACADKQMIIgZRDQBBACAGNwPghcCAAAsgA0HwAGokgICAgAAgBwuNAwMCfwJ+AXwjgICAgABB8ABrIgMkgICAgAAgA0EQakEAKAKwg8CAACIERUEAKQO4g8CAACIFEIyAgIAAIANBACkD4IXAgAAiBjcDCAJAIAZQDQBBAEIANwPghcCAAAtEmpmZmZmZqT9EAAAAAAAAWUAgALciByAHRAAAAAAAAFlAZBtEAAAAAAAAWUCjIABBBUgbIQcCQCABRQ0AIAK9Qv///////////wCDQv/////////3/wBWDQAgByACRAAAAAAAAAAAIAJEAAAAAAAAAABkG0QAAAAAAFjLQBCHgICAAEQAAAAAAFjLQKNEGC1EVPshGUCiEJ2AgIAARHE9CtejcM0/okSkcD0K16PoP6CiIQcLAkBBACgCsIPAgABFDQACQAJAQQAoAsCHwIAADQBBACAFNwO4g8CAAAwBCyAFEIqAgIAACyAEDQAQi4CAgAALIANBEGoQjYCAgAACQEEAKQPghcCAACADKQMIIgZRDQBBACAGNwPghcCAAAsgA0HwAGokgICAgAAgBwsaAEF/QX8gAEEDdCABaiABQQdLGyAAQQJLGwv0AQEBfAJAAkAgBUQAAAAAAAAAAGNFDQAgAUSyne+nxku3P6IiBiACRM3MzMzMzOQ/okQAAAAAAAAUQKAiBWQNASAFIAViDQECQCAGIAVhDQAgBSEGDAILIAW9IAa9g78hBgwBCyABRFK4HoXrUbg/oiIGIAJEH4XrUbge5T+iIAWgIgVkDQAgBSAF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AAAAAAAAYRugIQALIAAgAJogCFAbIQMMAgsgACADEKCAgIAAIQMMAQtEAAAAAAAA+H8hAyAAvUL///////////8Ag0L/////////9/8AVQ0AIAFBCGogAhCegICAACABKQMIIAErAxAgASsDGBChgICAACIDmiADIABEAAAAAAAAAABjGyEDCyABQSBqJICAgIAAIAMLgwQDA3wBfgF8IAFEAAAAEEYLEb6iIgIgAiAAIAFEAAAAVPsh+b+ioCIDoCIAIAOhIgKhIAMgACACoaGgIAFEAAAAMGNiWryiIgMgAyAAoCIDIAChIgKhIAAgAyACoaGgoCABRAAAAOAGXJS6oiIAIAAgA6AiACADoSICoSADIAAgAqGhoKAgAUSKCE4CKdHMuKIiAyADIACgIgIgAKEiA6EgACACIAOhoaCgIgAgAiAAoCIDIAKhIgChIAIgAyAAoaGgIQIgAyADoiIAIACiIQQCQAJAIAFEAAAAAAAAOEOgvSIFp0EBcQ0AIAMgAyAAoiAARND3EBEREYE/okRIVVVVVVXFv6AgBCAARJZIfVbjHcc+okQD378ZoAEqv6AgBCAARMEOzx/92OU9okSRFimp5eVavqCioKKgoiIBIAEgAiAARAAAAAAAAOC/oiACoqCgIAJEAAAAAAAAAABhG6AhAQwBC0QAAAAAAADwPyAARAAAAAAAAOA/oiIBoSIGRAAAAAAAAPA/IAahIAGhIAQgAESRT8EWbMFWv6JES1VVVVVVpT+gIAQgAETGS6x+T36SvqJE9UTIGaAB+j6gIAQgAESbGoagSfqovaJEBT9Oe53uIT6goqCioKKgIgEgASADIAKioSACRAAAAAAAAAAAYRugIQELIAEgAZogBUICg1AbC7cCAQR8IAEgAaIiAyADoiEEAkACQCAAQn2DQgBSDQAgAyABoiADRND3EBEREYE/okRIVVVVVVXFv6AgBCADRJZIfVbjHcc+okQD378ZoAEqv6AgBCADRMEOzx/92OU9okSRFimp5eVavqCioKKgoiIEIAQgAiADRAAAAAAAAOC/oiACoqCgIAJEAAAAAAAAAABhGyABoCEDDAELRAAAAAAAAPA/IANEAAAAAAAA4D+iIgWhIgZEAAAAAAAA8D8gBqEgBaEgBCADRJFPwRZswVa/okRLVVVVVVWlP6AgBCADRMZLrH5PfpK+okT1RMgZoAH6PqAgBCADRJsahqBJ+qi9okQFP057ne4hPqCioKKgoqAiAyADIAEgAqKhIAJEAAAAAAAAAABhG6AhAwsgAyADmiAAQgJUGwv7AgMCfAF+BnwCQAJAIAIgAYRCAFINAEQAAAAAAAAAACEDRAAAAAAAAAAAIQQMAQsCQAJAAkAgAVANACABeSIFUEUNAUIAIQUMAgsgAiACeSIFhiEBIAVCwAB8IQVCACECDAELIAJCACAFfYggASAFhoQhASACIAWGIQILIAFCJoi6RAAAAAAAAFA+oiIGRAAAABBGCxE+oiIHIAFCDIhC////H4O6RAAAAAAAALA8oiIIRAAAAFT7Ifk/oiIJoCIEIAQgBkQAAABU+yH5P6IiCqAiAyAKoSILoSAKIAMgC6GhoCAGRAAAADBjYlo8oiAIRAAAABBGCxE+oqAgAUIOhkKAgP8fgyACQjKIhLpEAAAAAAAAEDuiRAAAAFT7Ifk/oqAgCSAEIAehIgahIAcgBCAGoaGgoKAiBCADIASgIgYgA6EiBKEgAyAGIAShoaAgBUI0hkKAgICAgICA+D+FvyIDoiEEIAYgA6IhAwsgACADOQMAIAAgBDkDCAsLtgEBAEGAgMAAC6wBPHN0ZC5ydD4AAAAA9P///wAAAABug/miKRVETtFXJ/zA3TT1mZVi20GQQzyrY1H+YcW73jpuJLfg0k1C6i5JBhyS0Qkc6x3+PqcpsfU1guiERLsuJnCc6UF+X7Q51pE59DlTg4tfhJw7KPm9/5f4Hw+YBd6LES/vH20KWs9+Nm23CcsnZj9GTy3qX57Huid1e/Hl6/c5Bz3qklKKsV/7awhdjR9GMANWq2t7/A=='),c=>c.charCodeAt(0));
+const blood=new WebAssembly.Instance(new WebAssembly.Module(moduleBytes)).exports;
+blood.__wasm_call_ctors();
+const preset=n=>Array.from({length:8},(_,i)=>blood.syght_preset(n,i));
+
+const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],pi=Math.PI,turn=pi*2;
+const colors=[['Antique gold','#ffcf86'],['Moonstone','#f5efdf'],['Lavender','#c2a4ff'],['Ice blue','#85bfff'],['Jade','#72d5bc'],['Ember','#ff7673']];
+const names=['Celestial','Elements','Seals'],labels=['Sun','Crescent','Saturn','North star','All-seeing eye','Comet','Eclipse','Constellation','Fire','Water','Earth','Air','Spirit','Salt','Sulfur','Mercury','Gate','Dawn','Compass','Union','Roots','Mirror','Threshold','Orbit'];
+const defaults=()=>({set:0,hue:0,light:55,radius:88,size:100,ring:false,pulse:false,duration:10,items:preset(0)});
+let st=defaults(),live=false,opened=false,lock=null,timer=0,slot=0,tab=0,paths=[],active=null,dirty=false;
+try{
+ const o=JSON.parse(localStorage.getItem('syght.v1'));
+ const valid=items=>Array.isArray(items)&&items.length===8&&items.every(k=>Number.isInteger(k)?k>=0&&k<24:typeof k==='string'&&/^[ML0-9., -]+$/.test(k));
+ if(o&&valid(o.items)&&(!o.custom||valid(o.custom))&&colors[o.hue]&&[0,1,2,3].includes(o.set)&&[0,5,10,20].includes(o.duration))st={...st,...o};
+}catch{}
+for(const [i,k] of ['set','hue','light','radius','size','duration'].entries()){
+ st[k]=blood.syght_setting(i,Number.isFinite(st[k])?st[k]:defaults()[k]);
+}
+function persist(){try{localStorage.setItem('syght.v1',JSON.stringify(st))}catch{}}
+const path=(d,attr='')=>'<path d="'+d+'" '+attr+'/>',circle=(x,y,r,attr='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" '+attr+'/>',solid='fill="currentColor" stroke="none"';
+const dot=(x,y,r=1.8)=>circle(x,y,r,solid),repeat=(n,func)=>Array.from({length:n},(_,i)=>func(i)).join('');
+const rays=(n,stuff)=>repeat(n,i=>'<g transform="rotate('+360*i/n+' 50 50)">'+stuff+'</g>');
+function star(x,y,r){return '<g transform="translate('+x+' '+y+') scale('+r/10+')">'+path('M0 -10Q1 -1 7 0Q1 1 0 10Q-1 1 -7 0Q-1 -1 0 -10Z',solid)+'</g>'}
+const glyphs=[
+rays(12,path('M47 25L50 7L53 25M50 25V18M55 24L58 17','stroke-width="1.65"')+dot(58.8,14,1.3))+circle(50,50,21)+circle(50,50,16,'stroke-width="1"')+dot(50,50,4.5),
+path('M64 12A39 39 0 1 0 86 66A34 34 0 0 1 64 12ZM47 23Q11 61 62 83','stroke-width="2.2"')+star(68,40,16)+star(84,26,6)+dot(51,47),
+circle(50,50,27)+ '<ellipse cx="50" cy="50" rx="46" ry="10" transform="rotate(-31 50 50)"/>'+path('M32 48Q40 32 55 30M45 71Q59 69 66 57','stroke-width="1.3"')+star(25,17,8)+star(79,79,6),
+rays(4,path('M50 5L57 43L50 50L43 43Z M50 5V50 M57 43L76 24L68 40','stroke-width="1.9"'))+circle(50,50,25,'stroke-dasharray="1 5" stroke-width="1.2"'),
+path('M6 50Q49 4 94 50Q49 96 6 50ZM50 27V10M50 73V90M32 30L25 18M68 30L75 18M32 70L25 82M68 70L75 82M17 38L10 32M17 62L10 68M83 38L90 32M83 62L90 68')+circle(50,50,17)+star(50,50,14),
+star(33,64,27)+star(17,35,8)+path('M39 44L79 10M51 51L88 17M58 63L78 45M29 33L49 15')+dot(62,74)+dot(54,26),
+circle(50,50,29)+path('M50 21A30 30 0 0 0 50 79Q22 50 50 21Z',solid)+circle(50,50,36,'stroke-dasharray="1 6"')+star(50,17,14)+star(50,83,14)+path('M8 50H92M50 39V61')+circle(50,50,5,'fill="#030305"'),
+path('M15 58L35 28L57 54L82 29L69 78L15 58M35 28L69 78','stroke-width="1.6"')+star(15,58,10)+star(35,28,13)+star(82,29,12)+star(69,78,11)+dot(57,54,4)+dot(20,19)+dot(42,81)+dot(75,51),
+...['M12 80L50 14L88 80Z','M12 20L50 86L88 20Z','M12 20L50 86L88 20ZM16 46H84','M12 80L50 14L88 80ZM16 54H84'].map(d=>path(d)),
+circle(50,50,36)+path('M50 14L71 79L16 39H84L29 79Z'),circle(50,50,31)+path('M19 50H81'),
+path('M21 56L50 10L79 56ZM50 56V92M33 74H67'),circle(50,45,22)+path('M29 8A21 21 0 0 0 71 8M50 67V94M35 80H65'),
+path('M50 9L80 39L50 69L20 39ZM50 22V90M34 80H66M27 45H73')+dot(50,10,4),
+path('M50 7V91M23 65L50 38L77 65M15 51L50 85L85 51M16 29H84')+circle(50,29,15),
+rays(4,path('M50 7V34L64 48M35 15L50 29L65 15'))+circle(50,50,12)+dot(50,50,3),
+circle(36,50,26)+circle(64,50,26)+path('M50 8V92M10 50H90')+dot(50,50,4),
+path('M16 82L50 48L84 82M50 48V92M50 66L35 82M50 66L65 82M15 21L50 56L85 21M30 13L50 33L70 13M50 8V42')+dot(50,8,4),
+rays(2,path('M15 50L50 15L85 50M31 50L50 31L69 50M50 8V29'))+circle(50,50,9),
+path('M19 80H81M32 90V38A18 18 0 0 1 68 38V90M50 7V66M17 53H83')+circle(50,53,14),
+rays(3,'<ellipse cx="50" cy="50" rx="17" ry="39"/>')+dot(50,50,4)];
+function art(k){
+ const shape=typeof k==='string'?path(k,'stroke-width="3"'):glyphs[k];
+ return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" aria-hidden="true">'+shape+'</svg>';
+}
+function createButtons(){
+ $('points').innerHTML='';
+ st.items.forEach((k,i)=>{
+ const btn=document.createElement('button');btn.className='sigil';btn.innerHTML=art(k);btn.ariaLabel='Change '+(labels[k]||'drawing')+' at '+['top','upper right','right','lower right','bottom','lower left','left','upper left'][i];
+ btn.onclick=()=>edit(i);$('points').append(btn);
+ });
+}
+function sky(){
+ const cv=$('sky'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+ const ratio=Math.min(1.5,window.devicePixelRatio||1),w=cv.width=Math.floor(W*ratio),h=cv.height=Math.floor(H*ratio),ct=cv.getContext('2d');
+ let seed=7821;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const noise=Float32Array.from({length:65536},rnd);
+ function f(x,y){
+ let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);
+ const k=(i+j*256)&65535;return (noise[k]*(1-u)+noise[(k+1)&65535]*u)*(1-v)+(noise[(k+256)&65535]*(1-u)+noise[(k+257)&65535]*u)*v;
+ }
+ const draft=document.createElement('canvas'),a=draft.width=Math.ceil(w/2),b=draft.height=Math.ceil(h/2),dc=draft.getContext('2d'),im=dc.createImageData(a,b);
+ for(let y=0;y<b;y++)for(let x=0;x<a;x++){
+ const u=x/a,v=y/b,X=u*4,Y=v*4,q=f(X+8,Y+4),n=f(X+q*1.8,Y+q*2)+.56*f(X*2+q,Y*2)+.31*f(X*5,Y*5+q)+.18*f(X*11,Y*11)+.12*f(X*22,Y*22)+.09*rnd();
+ const d=Math.hypot((x-a/2)/Math.min(a,b),(y-b/2)/Math.min(a,b)),faint=Math.max(0,1-Math.abs(v-.93+.86*u+.27*(q-.5))*2.9);
+ const t=Math.max(0,n-.47)**2*(.18+.95*faint)*Math.max(.2,1-Math.abs(d-.45)*2.3),p=(y*a+x)*4;
+ im.data[p]=8+31*t;im.data[p+1]=7+17*t;im.data[p+2]=16+52*t;im.data[p+3]=255;
+ }
+ dc.putImageData(im,0,0);ct.drawImage(draft,0,0,w,h);
+ for(let j=0;j<W*H/195;j++){
+ const x=rnd()*w,y=rnd()*h,sz=(.23+.98*rnd()**5)*ratio;
+ ct.fillStyle=rnd()>.45?'#dac4f4':'#fde6bf';ct.globalAlpha=.16+.65*rnd();ct.beginPath();ct.arc(x,y,sz,0,turn);ct.fill();
+ if(j%94===0){ct.fillStyle='#ffe9ba';const l=ratio*(2+rnd()*4);ct.beginPath();ct.moveTo(x,y-l*1.4);ct.lineTo(x+.6*ratio,y-.55*ratio);ct.lineTo(x+l,y);ct.lineTo(x+.6*ratio,y+.55*ratio);ct.lineTo(x,y+l*1.4);ct.lineTo(x-.6*ratio,y+.55*ratio);ct.lineTo(x-l,y);ct.lineTo(x-.6*ratio,y-.55*ratio);ct.fill()}
+ }
+}
+function layout(){
+ const area=$('space'),w=area.clientWidth,h=area.clientHeight,unit=Math.min(w,h);if(!unit)return;
+ const root=$('stage').style,col=colors[st.hue][1],lum=blood.syght_light(st.light,0,0);
+ root.setProperty('--hue',col);root.setProperty('--halo',col+'77');root.setProperty('--lum',lum);
+ const sz=blood.syght_span(unit,st.size,st.radius);
+ const R=t=>blood.syght_radius(t,unit,sz,st.radius,+live,-1),rx=R(w),ry=R(h);
+ const ux=w/2,uy=h/2,m=Math.min(rx,ry),s=Math.max(.9,Math.min(1.4,unit/720));
+ const slotSize=Math.max(42,sz*1.08),gap=sz*.565,ir=Math.max(.52,1-gap/m-.068),or=1+gap/m+.02;
+ root.setProperty('--hit',slotSize+'px');root.setProperty('--sz',sz+'px');
+ $('points').style.opacity=live?'':lum;
+ const axis=(base,r)=>base+(r-1)*m;
+ const at=(a,r)=>[ux+axis(rx,r)*Math.sin(a),uy-axis(ry,r)*Math.cos(a)],point=(a,r)=>at(a,r).join(' ');
+ all('.sigil').forEach((el,i)=>{let x=blood.syght_x(w,rx,i),y=blood.syght_y(h,ry,i);el.style.left=x+'px';el.style.top=y+'px';el.inert=live});
+ const f=$('frame');f.setAttribute('viewBox','0 0 '+w+' '+h);
+ if(!blood.syght_ring(+live,+st.ring)){f.innerHTML='';return}
+ const ellipse=(r,ex='')=>'<ellipse cx="'+ux+'" cy="'+uy+'" rx="'+axis(rx,r)+'" ry="'+axis(ry,r)+'" '+ex+'/>';
+ let lines=ellipse(ir)+ellipse(ir+.025,'opacity=".55"')+ellipse(or)+ellipse(or-.025,'opacity=".6"')+ellipse(or+.014,'stroke-dasharray="1 5"');
+ lines+=ellipse((ir+or)/2,'stroke-dasharray="1 7" opacity=".55"');
+ const tick=repeat(288,i=>{
+ const a=i*turn/288,t=i%12===0?.041:i%3===0?.024:.011;
+ return 'M'+point(a,ir+.002)+'L'+point(a,ir+t)+'M'+point(a,or-.002)+'L'+point(a,or-t);
+ });lines+=path(tick,'opacity=".74"');
+ let accents='';
+ for(let i=0;i<8;i++){
+ const a=i*pi/4,b=a+pi/8,[x,y]=at(a,1),[vx,vy]=at(b,1);
+ if(!live){
+ const r=gap+unit*.006;
+ lines+=circle(x,y,r,'fill="#0b0811" fill-opacity=".94"')+circle(x,y,r*.9,'opacity=".55"')+circle(x,y,r*1.085,'stroke-dasharray="1 4" opacity=".8"');
+ }
+ const half=Math.min(.295,gap/m+.02);
+ const p=point(a+half,1),end=point(a+pi/4-half,1);
+ lines+=path('M'+p+'Q'+point(b,1.17)+' '+end+'M'+p+'Q'+point(b,.92)+' '+end,'opacity=".75"');
+ const r=m*.045;
+ accents+=star(vx,vy,r)+dot(...at(b-.112,1),1.5*s)+dot(...at(b+.112,1),1.5*s);
+ for(let r0 of [or,ir]){
+ const v=r0===or?1:-1;
+ lines+=path('M'+point(b-.024,r0)+'L'+point(b,r0+v*.042)+'L'+point(b+.024,r0)+'L'+point(b,r0-v*.042)+'Z','fill="#000"');
+ accents+=dot(...at(b,r0),1.6*s)
+ }
+ }
+ f.innerHTML=ellipse(ir,'fill="#000"')+'<g fill="none" stroke="currentColor" stroke-width="'+.85*s+'" opacity="'+(live?.44:.74)*lum+'">'+lines+'</g><g opacity="'+lum+'">'+accents+'</g>';
+}
+function controls(){
+ if(st.set===3)st.custom=st.items.slice();
+ $('set').options[3].hidden=!st.custom;
+ $('set').selectedIndex=st.set;
+ $('colorname').textContent=colors[st.hue][0];
+ all('.swatch').forEach((b,i)=>b.setAttribute('aria-pressed',i===st.hue));
+ all('#duration button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.minutes===st.duration));
+ ['light','radius','size'].forEach(k=>{
+ const el=$(k);el.value=st[k];el.style.setProperty('--v',100*(el.value-el.min)/(el.max-el.min)+'%');$(k+'Val').value=el.value+'%';
+ });
+ for(const k of ['pulse','ring'])$(k).checked=st[k];
+ layout();persist();
+}
+colors.forEach(([name,hex],i)=>{const el=document.createElement('button');el.className='swatch';el.style.setProperty('--c',hex);el.title=name;el.ariaLabel=name;el.onclick=()=>{st.hue=i;controls()};$('swatches').append(el)});
+for(let d of [5,10,20,0]){
+ const el=document.createElement('button');el.dataset.minutes=d;el.innerHTML=d?d+' min':'<svg class="ico"><use href="#infinite"/></svg>';el.ariaLabel=d?d+' minutes':'Untimed';el.onclick=()=>{st.duration=d;controls()};$('duration').append(el)
+}
+$('set').onchange=()=>{const n=$('set').selectedIndex;if(n===3&&!st.custom)return;st.set=n;st.items=n===3?st.custom.slice():preset(n);createButtons();controls()};
+['light','radius','size','pulse','ring'].forEach(k=>$(k).oninput=e=>{st[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;controls()});
+$('guideBtn').onclick=()=>$('guide').showModal();
+all('.close').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+$('reset').onclick=()=>{if(st.custom&&!confirm('Restore defaults and clear custom symbols?'))return;st=defaults();createButtons();controls()};
+$('hint').onclick=()=>edit(0);
+function edit(i){
+ slot=i;const item=st.items[slot];paths=typeof item==='string'?item.split('M').filter(Boolean).map(d=>'M'+d):[];
+ active=null;paint();showTab(typeof item==='string'?3:Math.floor(item/8));$('editor').showModal();
+}
+function pick(k){
+ if(st.items[slot]===k){$('editor').close();return}
+ if(st.set!==3&&st.custom&&st.custom.some(item=>typeof item==='string')&&!confirm('Replace the saved custom arrangement with this one?'))return;
+ st.items[slot]=k;const n=names.findIndex((_,j)=>st.items.every((item,i)=>item===blood.syght_preset(j,i)));st.set=n===-1?3:n;$('editor').close();createButtons();controls();all('.sigil')[slot].focus({preventScroll:true})}
+function showTab(n){
+ tab=n;all('#tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',i===tab));
+ $('sketch').hidden=n!==3;$('choices').hidden=n===3;$('choices').innerHTML='';
+ if(n===3)return;
+ for(let j=0;j<8;j++){
+ const k=blood.syght_preset(n,j),b=document.createElement('button');b.className='choice';b.innerHTML=art(k);b.ariaLabel=b.title=labels[k];b.setAttribute('aria-pressed',k===st.items[slot]);b.onclick=()=>pick(k);$('choices').append(b);
+ }
+}
+[...names,'Draw'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>showTab(i);$('tabs').append(b)});
+const pad=$('pad');
+function coords(e){
+ const rect=pad.getBoundingClientRect(),x=(e.clientX-rect.left)*100/rect.width-50,y=(e.clientY-rect.top)*100/rect.height-50;
+ return blood.syght_ink(x,y,45).toFixed(1)+' '+blood.syght_ink(y,x,45).toFixed(1)
+}
+function paint(){
+ pad.innerHTML=path(paths.join(''),'fill="none" stroke="'+colors[st.hue][1]+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"');
+ for(const id of ['undo','apply','clear'])$(id).disabled=!paths.length;
+}
+pad.onpointerdown=e=>{if(active!==null)return;active=e.pointerId;pad.setPointerCapture(active);const pt=coords(e);paths.push('M'+pt+'L'+pt);paint()};
+pad.onpointermove=e=>{if(active!==e.pointerId)return;paths[paths.length-1]+='L'+coords(e);paint()};
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=()=>{active=null};
+$('undo').onclick=()=>{paths.pop();paint()};$('clear').onclick=()=>{paths=[];paint()};$('apply').onclick=()=>{if(paths.length)pick(paths.join(''))};
+function fullscreenText(){
+ const label=document.fullscreenElement?'Exit full screen':'Full screen';
+ $('expand').title=label;$('expand').ariaLabel=label;$('expand').querySelector('span').textContent=label;
+}
+$('expand').hidden=!document.fullscreenEnabled;
+$('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('expand').hidden=true}};
+async function stayAwake(){
+ if(embedded||!live||!navigator.wakeLock||lock||document.hidden)return;
+ try{const token=await navigator.wakeLock.request('screen');if(!live||lock){token.release();return}lock=token;token.onrelease=()=>{if(lock===token)lock=null}}catch{}
+}
+function syghtBack(){
+ const dialog=document.querySelector('dialog[open]');
+ if(dialog){dialog.close();return true}
+ if(live){stop();return true}
+ return false;
+}
+let pulseFrame=0;
+function pulse(){
+ if(!live||!st.pulse)return;
+ $('points').style.opacity=blood.syght_light(st.light,1,performance.now()-startTime);
+ pulseFrame=requestAnimationFrame(pulse);
+}
+function syghtResume(){
+ if(!live)return;
+ clearTimeout(timer);
+ const elapsed=performance.now()-startTime;
+ if(blood.syght_session(1,0,st.duration,elapsed)===2){stop(true);return}
+ const wait=blood.syght_remaining(st.duration,elapsed);
+ if(wait>0)timer=setTimeout(syghtResume,Math.ceil(wait));
+}
+const embedded=location.protocol==='about:' || document.baseURI.startsWith('https://syght.invalid/');
+if(embedded){$('expand').hidden=true;document.querySelector('nav>span').hidden=true}
+let startTime;
+let priorScroll=0;
+function start(){
+ if(live)return;
+ priorScroll=window.scrollY;startTime=performance.now();opened=false;live=blood.syght_session(0,1,st.duration,0)===1;document.body.classList.add('live');
+ document.title='Syght Session';
+ if(!embedded&&document.fullscreenEnabled&&!document.fullscreenElement){
+  try{document.documentElement.requestFullscreen().then(()=>{if(live)opened=true;else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}).catch(()=>{})}catch{}
+ }
+ if(!embedded)stayAwake();layout();syghtResume();pulse();
+}
+function stop(done=false){
+ if(!live)return;live=blood.syght_session(1,2,st.duration,0)===1;document.title='Syght · Scrying Mirror';
+ clearTimeout(timer);cancelAnimationFrame(pulseFrame);
+ if(lock){lock.release().catch(()=>{});lock=null}
+ document.body.classList.remove('live');
+ if(opened&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ opened=false;layout();window.scrollTo(0,priorScroll);
+ if(done){$('timeDone').textContent=st.duration+' minutes elapsed.';$('finish').showModal()}else $('begin').focus({preventScroll:true})
+}
+$('begin').onclick=start;
+$('stage').onclick=()=>{if(live)stop()};
+document.addEventListener('keydown',e=>{if(live&&['Escape',' ','Enter'].includes(e.key)){e.preventDefault();stop()}});
+document.addEventListener('fullscreenchange',()=>{fullscreenText();if(live&&opened&&!document.fullscreenElement)stop();else layout()});
+document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden){syghtResume();if(live)stayAwake()}});
+window.addEventListener('pagehide',()=>stop());
+let delay;
+new ResizeObserver(()=>{layout();if(!live){clearTimeout(delay);delay=setTimeout(sky,80)}}).observe($('stage'));
+createButtons();controls();sky();
+</script>
+</body>
+</html>
+<!-- Blood runtime
+MIT License
+
+Copyright (c) 2026 Anomaly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+# Third-Party Notices
+
+Blood is released under the MIT License (see [LICENSE](LICENSE)). It also incorporates or derives
+from the following third-party works. Each entry lists the files involved, the upstream
+copyright notice, and the license that applies.
+
+## Unicode License V3
+
+Unicode character data and property tables used by `std/unicode.blood`, `std/unicode_tests.blood`,
+`std/url/idna/data.blood`, and `pkg/regex/` are Copyright © 1991-2026 Unicode, Inc.
+Licensed under the Unicode License V3; the full text is in [UNICODE-LICENSE.txt](UNICODE-LICENSE.txt)
+(copied into each packaged tool release archive).
+
+## notcurses — Apache License 2.0
+
+The octant lookup table in `pkg/terminal/subcell.blood` is derived from notcurses' `octtrans`.
+
+- Copyright (c) Nick Black and notcurses contributors
+- Licensed under the Apache License, Version 2.0 (text below)
+- Source: <https://github.com/dankamongmen/notcurses>
+
+## Project Wycheproof — Apache License 2.0
+
+The cryptographic test vectors in `pkg/tls/` (`aead_tests.blood`, `ecdsa_tests.blood`,
+`hkdf_tests.blood`, and `rsa_tests.blood`) and `std/crypto/` (`ed25519_tests.blood`,
+`x25519_tests.blood`, and `chacha20_poly1305_tests.blood`) that cite Wycheproof are taken from
+Project Wycheproof.
+
+- Copyright (c) Google LLC and Project Wycheproof contributors
+- Licensed under the Apache License, Version 2.0 (text below)
+- Source: <https://github.com/C2SP/wycheproof>
+
+## Zstandard — BSD License
+
+The 4 KiB backward-DP match planner in `std/compress/deflate/encode/dp.blood` (`plan_longest`) and
+`std/compress/deflate/encode/dispatch.blood` (`deflate_planned`) is re-implemented in Blood from
+Meta's Zstandard optimal parser.
+
+- Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+- Licensed under the BSD License (text below), selected from upstream's dual license.
+- Source: <https://github.com/facebook/zstd>
+
+## libdeflate — MIT License
+
+The dual-link lazy match search in `std/compress/deflate/encode/mid.blood` (`lazy_probe` and its surrounding
+probe, scoring, and two-byte skip logic) is re-implemented in Blood from libdeflate's
+`deflate_compress.c`.
+
+- Copyright 2016 Eric Biggers
+- Copyright 2024 Google LLC
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/ebiggers/libdeflate>
+
+## Ghostty — MIT License
+
+The following tables and vectors are derived from Ghostty / `libghostty-vt` (MIT License):
+
+- `pkg/terminal/subcell.blood`: octant lookup table (also derived from Ghostty v1.3.1).
+- `pkg/terminal/host_modes_tests.blood`: Dvorak key-encoding vectors from Ghostty's encoder.
+- `pkg/vt/protocol/dcs.blood`: 273-entry `XTGETTCAP` capability table matching `libghostty-vt`
+  1.1.0 (270 terminfo entries from `terminfo/ghostty.zig` plus 3 synthetic entries `TN`, `Co`,
+  `RGB` from `terminfo/Source.zig`).
+- `pkg/vt/protocol/osc_ext.blood`: 782-entry X11 named color table and color parsing matching
+  `terminal/color.zig` and `terminal/x11_color.zig`.
+- `pkg/ui/tokens/kitty.blood`: 297-entry Kitty graphics protocol Unicode placeholder diacritic
+  table, sourced from MIT-licensed `libghostty-vt` 1.1.0 (`terminal/kitty/graphics_unicode.zig`).
+
+- Copyright (c) Mitchell Hashimoto and Ghostty contributors
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/ghostty-org/ghostty>
+
+## musl — MIT License
+
+The wasm binary32/binary64 fma and remainder algorithms in `compiler/llvm/runtime/wasm_math.blood`
+are derived from musl's `fmaf.c` and `fmod.c`.
+
+- Copyright © 2005-2020 Rich Felker, et al.
+- Licensed under the MIT License (text below)
+- Source: <https://musl.libc.org/>
+
+## FDLIBM — LicenseRef-FDLIBM
+
+Portions of the following standard-library math files derive from Sun Microsystems' FDLIBM:
+
+- `std/math/special.blood`: `erf` and `erfc` piecewise rational approximation coefficients
+  (`s_erf.c`).
+- `std/math/exp.blood`: `expm1` range-reduction and kernel constants (`s_expm1.c`), plus `log2` and
+  `log10` split constants carried through `musl`.
+- `std/math/trig.blood`: `kernel_tan64` degree-27 minimax polynomial coefficients, `pi/4`
+  reflection, and reciprocal split (`k_tan.c`), plus the `2/pi` reduction-table bits matching
+  `e_rem_pio2.c` in `two_over_pi_times32` and `TWO_OVER_PI64`.
+- `std/math/atan.blood`: 4-interval reduction, `(hi, lo)` anchor splits, and polynomial
+  coefficients shared by `atan` and `atan2` (`s_atan.c`), plus the `asin_rational64` rational
+  approximation coefficients shared by `asin` and `acos` (`e_asin.c`, `e_acos.c`).
+
+License and source:
+
+- Licensed under `LicenseRef-FDLIBM` (Sun Microsystems permissive notices below)
+- Source: <https://www.netlib.org/fdlibm/>
+
+1993 notice (SunPro):
+
+```text
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunPro, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this software
+is freely granted, provided that this notice is preserved.
+```
+
+1993 notice (SunSoft, carried by FDLIBM 5.3 `s_atan.c`, `e_asin.c`, `e_acos.c`, `e_rem_pio2.c`):
+
+```text
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+Notice carried by `k_tan.c` (2004 revision):
+
+```text
+Copyright 2004 Sun Microsystems, Inc.  All Rights Reserved.
+
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+## Brotli - MIT License
+
+The RFC 7932 static dictionary in `pkg/brotli/brotli/tables.blood` and the ten raw/compressed
+test-vector pairs in `pkg/brotli/google_testdata_tests.blood` are taken from `google/brotli`.
+The vectors are `10x10y`, `64x`, `cp1251-utf16le`, `cp852-utf8`, `empty`, `monkey`, `quickfox`,
+`ukkonooa`, `x`, and `xyzzy` under `tests/testdata/`, along with their `*.compressed` files.
+
+- Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/google/brotli>
+
+## image-rs — MIT License or Apache License 2.0
+
+The VP8 loop filters, YUV-to-RGB coefficients, and point upsampling in `pkg/image/` follow
+image-rs 0.24.8; `pkg/image/fixtures/` contains synthetic test images generated for this
+repository.
+
+- Copyright (c) PistonDevelopers and image-rs contributors
+- Licensed under the MIT License (text below) or the Apache License, Version 2.0 (text below)
+- Source: <https://github.com/image-rs/image>
+
+## tree-sitter-javascript — MIT License
+
+The JavaScript external scanner in `pkg/tree_sitter/scanner.blood` is ported from
+`tree-sitter-javascript`'s `src/scanner.c`.
+
+- Copyright (c) 2014 Max Brunsfeld
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/tree-sitter/tree-sitter-javascript>
+
+## jsdiff — BSD 3-Clause License
+
+The line-diff tie-breaking, diagonal-window pruning, and patch-header layout in `pkg/diff/jsdiff.blood`
+follow `jsdiff` 8.0.4.
+
+- Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+- Licensed under the BSD 3-Clause License (text below)
+- Source: <https://github.com/kpdecker/jsdiff>
+
+## OpenCode — MIT License
+
+The text-matching fallback passes in `pkg/diff/edit_match.blood` follow OpenCode's `edit.ts`
+replacement matcher.
+
+- Copyright (c) 2025 opencode
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/anomalyco/opencode>
+
+## OpenTUI — MIT License
+
+The conformance test vectors in `pkg/terminal/opentui_conformance_tests.blood` are ported from
+OpenTUI.
+
+- Copyright (c) 2025 opentui
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/anomalyco/opentui>
+
+## Żmij — MIT License
+
+The shortest round-trip IEEE-754 decimal formatting algorithm and power-of-ten table layout in
+`std/text/f32.blood` and `std/text/f64.blood` follow Victor Zverovich's Żmij.
+
+- Copyright (c) 2025 Victor Zverovich
+- Licensed under the MIT License (text below)
+- Source: <https://github.com/vitaut/zmij>
+
+## Dragonbox — Apache License 2.0 with LLVM Exceptions or Boost Software License 1.0
+
+The shorter-interval check for exact powers of two and register layout conventions in
+`std/text/f32.blood` and `std/text/f64.blood` follow Dragonbox.
+
+- Copyright 2020-2025 Junekey Jeon
+- Dual-licensed under the Apache License, Version 2.0 with LLVM Exceptions or the Boost Software
+  License, Version 1.0. Blood uses it under the Apache License, Version 2.0 with LLVM Exceptions
+  (both texts below).
+- Source: <https://github.com/jk-jeon/dragonbox>
+
+## 1BRC — Apache License 2.0
+
+The 413 weather station names and mean temperatures in `bench/1brc/gen_1brc.c` are taken from
+`gunnarmorling/1brc`'s `CreateMeasurements.java`.
+
+- Copyright 2023 The original authors
+- Licensed under the Apache License, Version 2.0 (text below)
+- Source: <https://github.com/gunnarmorling/1brc>
+
+## Zoekt — Apache License 2.0
+
+The behavioral parity tests in `bench/zoekt/blood/parity_tests.blood` are adapted from upstream Go
+tests in `sourcegraph/zoekt/index/*_test.go` using fresh synthetic data.
+
+- Copyright 2016 Google Inc. and Zoekt contributors
+- Licensed under the Apache License, Version 2.0 (text below)
+- Source: <https://github.com/sourcegraph/zoekt>
+
+## wayland-protocols — MIT License
+
+The generated Wayland protocol client stubs in `pkg/ui/linux/third_party/`
+(`xdg-shell-client-protocol.h`, `xdg-shell-protocol.c`,
+`xdg-decoration-unstable-v1-client-protocol.h`, `xdg-decoration-unstable-v1-protocol.c`,
+`cursor-shape-v1-client-protocol.h`, and `cursor-shape-v1-protocol.c`) are produced from
+upstream `wayland-protocols` XML definitions and retain their upstream MIT headers.
+
+- `xdg-shell`: Copyright © 2008-2013 Kristian Høgsberg; Copyright © 2013 Rafael Antognolli;
+  Copyright © 2013 Jasper St. Pierre; Copyright © 2010-2013 Intel Corporation;
+  Copyright © 2015-2017 Samsung Electronics Co., Ltd; Copyright © 2015-2017 Red Hat Inc.
+- `xdg-decoration-unstable-v1`: Copyright © 2018 Simon Ser
+- `cursor-shape-v1`: Copyright 2018 The Chromium Authors; Copyright 2023 Simon Ser
+- Licensed under the MIT License (text below)
+- Source: <https://gitlab.freedesktop.org/wayland/wayland-protocols>
+
+## wlr-protocols (wlr-layer-shell) — HPND-sell-variant
+
+The generated Wayland protocol client stubs in `pkg/ui/linux/protocols/`
+(`wlr-layer-shell-unstable-v1-client-protocol.h` and `wlr-layer-shell-unstable-v1-protocol.c`),
+included by `pkg/ui/linux/wayland_linux.c`, are produced with `wayland-scanner` 1.23.1 from
+upstream `wlr-protocols` (`unstable/wlr-layer-shell-unstable-v1.xml`) and retain their upstream
+header.
+
+- Copyright © 2017 Drew DeVault
+- Licensed under the permissive notice below (HPND-sell-variant)
+- Source: <https://github.com/swaywm/wlr-protocols/blob/b010a03648b88d143236de193bddbfea0c08bc84/unstable/wlr-layer-shell-unstable-v1.xml>
+
+```text
+Copyright © 2017 Drew DeVault
+
+Permission to use, copy, modify, distribute, and sell this
+software and its documentation for any purpose is hereby granted
+without fee, provided that the above copyright notice appear in
+all copies and that both that copyright notice and this permission
+notice appear in supporting documentation, and that the name of
+the copyright holders not be used in advertising or publicity
+pertaining to distribution of the software without specific,
+written prior permission.  The copyright holders make no
+representations about the suitability of this software for any
+purpose.  It is provided "as is" without express or implied
+warranty.
+
+THE COPYRIGHT HOLDERS DISCLAIM ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS, IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY
+SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
+AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+```
+
+## MIT License
+
+The MIT License below applies to each component above marked "MIT License", with the copyright
+holder and year named in that component's entry:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+> and associated documentation files (the "Software"), to deal in the Software without
+> restriction, including without limitation the rights to use, copy, modify, merge, publish,
+> distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+> Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or
+> substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+> BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+> NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+> DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Apache License 2.0
+
+The Apache License, Version 2.0 below applies to each component above marked "Apache License
+2.0", with the copyright holder named in that component's entry. The text is the license's terms
+and conditions as published at <https://www.apache.org/licenses/LICENSE-2.0>:
+
+```text
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+```
+
+## LLVM Exceptions to the Apache 2.0 License
+
+> As an exception, if, as a result of your compiling your source code, portions
+> of this Software are embedded into an Object form of such source code, you
+> may redistribute such embedded portions in such Object form without complying
+> with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+>
+> In addition, if you combine or link compiled forms of this Software with
+> software that is licensed under the GPLv2 ("Combined Software") and if a
+> court of competent jurisdiction determines that the patent provision (Section
+> 3), the indemnity provision (Section 9) or other Section of the License
+> conflicts with the conditions of the GPLv2, you may retroactively and
+> prospectively choose to deem waived or otherwise exclude such Section(s) of
+> the License, but only in their entirety and only with respect to the Combined
+> Software.
+
+## BSD License (Zstandard)
+
+The BSD License below applies to the Zstandard component listed above:
+
+```text
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## BSD 3-Clause License (jsdiff)
+
+```text
+BSD 3-Clause License
+
+Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+-->

@@ -1,0 +1,66 @@
+namespace engine
+
+// The app supplies monotonic time in milliseconds. Zero duration means untimed.
+@export("syght_duration")
+pub fn duration(minutes: i32) -> i32 {
+    if minutes == 0 || minutes == 5 || minutes == 10 || minutes == 20 { return minutes * 60000 }
+    600000
+}
+
+@export("syght_remaining")
+pub fn remaining(minutes: i32, elapsed: f64) -> f64 {
+    let total = duration(minutes)
+    if total == 0 { return -1.0 }
+    (total.to_f64() - elapsed.max(0.0)).max(0.0)
+}
+
+// Setup, steady session, and breathing session share one intensity model.
+@export("syght_light")
+pub fn light(level: i32, pulse: i32, elapsed: f64) -> f64 {
+    let intensity = level.to_f64().clamp(5.0, 100.0) / 100.0
+    if pulse == 0 || !elapsed.is_finite() { return intensity }
+    let phase = elapsed.max(0.0).rem_euclid(14000.0) / 14000.0
+    intensity * (0.77 + 0.23 * (std.f64.TAU * phase).cos())
+}
+
+@export("syght_preset")
+pub fn preset(group: i32, slot: i32) -> i32 {
+    if group < 0 || group > 2 || slot < 0 || slot > 7 { return -1 }
+    group * 8 + slot
+}
+
+@export("syght_setting")
+pub fn setting(key: i32, value: i32) -> i32 {
+    if key == 0 { return bounded(value, 0,3) }
+    if key == 1 { return bounded(value, 0,5) }
+    if key == 2 { return bounded(value, 5,100) }
+    if key == 3 { return bounded(value, 50,100) }
+    if key == 4 { return bounded(value, 50,150) }
+    duration(value) / 60000
+}
+
+priv fn bounded(v: i32, lo: i32, hi: i32) -> i32 {
+    if v < lo { return lo }
+    if v > hi { return hi }
+    v
+}
+
+
+// Return 0 for setup, 1 for a live mirror, 2 for a completed session.
+// Events: 0 clock or resume, 1 start, 2 tap or Back.
+@export("syght_session")
+pub fn session(active: i32, event: i32, minutes: i32, elapsed: f64) -> i32 {
+    if event == 2 { return 0 }
+    if active == 0 {
+        if event == 1 { return 1 }
+        return 0
+    }
+    if remaining(minutes, elapsed) == 0.0 { return 2 }
+    1
+}
+
+@export("syght_ring")
+pub fn ring(active: i32, requested: i32) -> i32 {
+    if active == 0 || requested != 0 { return 1 }
+    0
+}

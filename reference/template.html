@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b0911"><meta name="description" content="Draw your own sigil, choose eight symbols and turn your screen into a black mirror. Syght’s mirror engine is written in Blood."><title>Syght · Scrying Mirror</title>
+<style>
+:root{color-scheme:dark;--ink:#f1eae2;--muted:#b0a6bc;--line:#302938;--gold:#e3bf87;--panel:#110e18;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.5 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;accent-color:var(--gold);-webkit-tap-highlight-color:transparent}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:none;border:none;padding:0;transition:color .2s,background-color .2s,border-color .2s}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ecd09d;outline-offset:4px}
+button:hover{color:#ffdfae}.ico{width:19px;height:19px;flex:none;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+header,.row{display:flex;align-items:center;justify-content:space-between}
+header{height:74px;padding:0 3.2vw;background:#0c0a11;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:15px;color:#edd1a6;font:23px var(--serif);letter-spacing:.23em}
+.brand svg{width:47px;height:43px;color:var(--gold)}
+nav{display:flex;gap:22px;align-items:center}nav button{font-size:14px;color:#ded6e4;min-height:44px}nav button svg{color:#d8b885}nav>span{height:19px;width:1px;background:#443b4d}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(348px,30vw,430px);min-height:calc(100svh - 74px)}
+#stage{background:#080710;position:relative;isolation:isolate;overflow:hidden;min-height:595px}
+#sky,#space,#frame,#points{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#space{bottom:40px;height:auto;inset:0 0 40px}
+#frame{color:var(--hue);overflow:visible}#points{pointer-events:none}
+.sigil{position:absolute;transform:translate(-50%,-50%);color:var(--hue);pointer-events:auto;border-radius:50%;width:var(--hit);height:var(--hit);touch-action:manipulation}
+.sigil svg{overflow:visible;position:absolute;width:var(--sz);height:var(--sz);filter:drop-shadow(0 0 5px var(--halo));transition:transform .2s}
+.sigil:hover{color:var(--hue);background:#ffffff0e}.sigil:hover svg{transform:scale(1.09)}
+#hint{position:absolute;bottom:23px;left:0;width:100%;display:flex;justify-content:center;color:#c4b9cd;gap:10px;align-items:center;font-size:14px;text-shadow:0 1px 5px #000}
+#hint svg{color:var(--gold);width:16px}
+aside{padding:34px clamp(26px,3vw,48px);border-left:1px solid var(--line);display:flex;align-items:center;background:linear-gradient(160deg,#15111d,#0e0c13)}
+#settings{width:100%;max-width:440px;margin:auto;display:grid;gap:23px}
+h1,h2,h3,p{margin:0}h1,h2{font:normal 33px/1.1 var(--serif);letter-spacing:-.025em}
+.round{width:38px;height:38px;border-radius:50%;color:var(--muted);border:1px solid #393242}.round:hover{background:#282230}
+label,.label,.row{font-size:15px}output{color:var(--gold);font-size:14px;font-variant-numeric:tabular-nums}
+.field{display:grid;gap:10px}.select{position:relative;display:flex;align-items:center}.select .ico{position:absolute;pointer-events:none}.select .ico:first-child{left:15px;color:var(--gold)}.select .ico:last-child{right:14px;color:var(--muted)}
+select{font-size:16px;appearance:none;width:100%;height:47px;padding:0 39px 0 46px;background:#1e1927;border:1px solid #3b3447;border-radius:9px}
+select:hover{border-color:#695874}
+#swatches{display:flex;gap:min(4.5vw,19px);padding:4px 3px;justify-content:space-between}
+.swatch{position:relative;width:28px;height:28px;background:var(--c);border-radius:50%;border:1px solid #ffffff40}
+.swatch:before{content:'';position:absolute;inset:-8px;border-radius:50%}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px #17121e,0 0 0 4.5px var(--c)}
+.swatch:hover{transform:scale(1.05)}
+.sliders{display:grid;gap:16px}.range{display:grid;gap:4px}
+input[type=range]{width:100%;height:20px;cursor:pointer;appearance:none;margin:0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--gold) var(--v),#40384c var(--v));border-radius:4px}
+input[type=range]::-moz-range-track{height:4px;background:linear-gradient(to right,var(--gold) var(--v),#40384c var(--v));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-6px;width:16px;height:16px;border-radius:50%;background:#f2cf99;box-shadow:0 0 0 2px #1b1421}
+input[type=range]::-moz-range-thumb{border:0;width:16px;height:16px;border-radius:50%;background:#f2cf99}
+.options{display:grid;gap:15px;border-block:1px solid var(--line);padding:21px 0}
+.toggle{cursor:pointer;min-height:26px;gap:10px}.toggle span{display:flex;align-items:center;gap:10px}.toggle svg{color:#bfb1cd}
+input[type=checkbox]{appearance:none;margin:0;background:#393243;border:1px solid #4c4359;border-radius:18px;width:42px;height:24px;position:relative;cursor:pointer}
+input[type=checkbox]:before{content:'';width:16px;height:16px;background:#cbc3d4;position:absolute;left:3px;top:3px;border-radius:50%;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--gold);border-color:var(--gold)}
+input[type=checkbox]:checked:before{background:#201728;transform:translateX(18px)}
+.segments{display:flex;gap:6px}.segments button{flex:1;font-size:14px;min-height:41px;border:1px solid #3a3246;border-radius:8px;color:#d3c9dc}
+.segments button:hover,.choice:hover{background-color:#261e2c}
+.segments button[aria-pressed=true],.choice[aria-pressed=true]{color:#f4d5a5;border-color:#c4a275;background:#332922}
+.primary{font-weight:600;font-size:16px;display:flex;width:100%;border-radius:9px;min-height:52px;background:linear-gradient(103deg,#dab57d,#f2d5a6,#dfb880);color:#211822;gap:12px;border:1px solid #f0cf99}
+.primary:hover{color:#160f19;filter:brightness(1.06)}.primary .ico{height:22px;width:22px}
+.primary:disabled{opacity:.42;cursor:default}.foot{font-size:13px;color:var(--muted);text-align:center;margin-top:11px}
+dialog{position:fixed;background:#17121f;color:var(--ink);border:1px solid #51435e;width:min(456px,94vw);border-radius:18px;padding:26px;max-height:92dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#05030bd9;backdrop-filter:blur(6px)}
+dialog .row{margin-bottom:20px}dialog h2{font-size:28px}dialog h3{font-size:16px;color:var(--gold);font-weight:500;margin:18px 0 4px}
+dialog p{color:#d2c9dc}dialog .primary{margin-top:22px}
+#choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.choice{border:1px solid #403749;border-radius:9px;aspect-ratio:1;color:#e6cc9f;background:#100e17}.choice svg{width:70%;height:70%}
+#editor .segments{margin-bottom:16px}#edittools{display:flex;gap:8px;margin-top:15px;justify-content:space-between}#edittools button{color:#dfd1e6;font-size:14px;min-height:40px}
+#pad{display:block;touch-action:none;background:#000;border:1px solid #594961;border-radius:50%;width:min(64vw,300px);margin:0 auto;aspect-ratio:1}
+#edittools button[disabled]{opacity:.4}.notice{color:var(--gold);font-size:14px}#finish{text-align:center}
+#finish p{margin:14px auto}#finish .ico{color:var(--gold);width:44px;height:44px;margin-bottom:12px}
+body.live{overflow:hidden;background:black}
+.live header,.live aside,.live #hint,.live #sky{display:none}
+.live main{display:block;min-height:0}.live #stage{position:fixed;inset:0;height:auto;min-height:0;background:#000;cursor:none;touch-action:manipulation}
+.live #space{inset:0}.live .sigil{pointer-events:none}.live #points{opacity:var(--lum)}
+[hidden]{display:none!important}
+@media(max-height:800px) and (min-width:781px){#settings{gap:16px}aside{padding-block:20px}.sliders{gap:9px}.options{padding:14px 0;gap:12px}header{height:62px}main{min-height:calc(100svh - 62px)}}
+@media(max-width:780px){header{height:63px;padding:0 20px}.brand{font-size:18px;gap:9px}.brand svg{width:37px}nav{gap:14px}nav button{min-width:32px}#expand span{display:none}nav>span{display:none}
+main{display:block;min-height:0}#stage{height:min(106vw,570px);min-height:325px}#space{inset:0 0 35px}#hint{bottom:15px;font-size:13px}
+aside{border:0;border-top:1px solid var(--line);padding:24px max(24px,6vw) max(26px,env(safe-area-inset-bottom))}#settings{gap:20px}h1{font-size:29px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.sigil svg{left:50%;top:50%;transform:translate(-50%,-50%)}
+.sigil:hover svg{transform:translate(-50%,-50%) scale(1.09)}
+body.live .sigil svg{transform:translate(-50%,-50%)}
+@media(max-width:375px){aside{padding-inline:16px}#swatches{gap:10px}dialog{padding:16px}#tabs{gap:3px}#tabs button{padding-inline:3px;font-size:13px}}
+@media(orientation:landscape) and (max-height:540px) and (min-width:625px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) min(48vw,360px);align-items:start}
+ aside{padding:20px;border-left:1px solid var(--line)}
+ #stage{position:sticky;top:0;height:100vh;min-height:290px}
+ .live #stage{position:fixed;height:auto;min-height:0}
+}
+nav a{display:inline-flex;gap:7px;align-items:center;color:var(--gold);text-decoration:none;font-size:14px;min-height:42px}
+nav a:hover{text-decoration:underline}
+@media(max-width:500px){nav a span{display:none}nav{gap:11px}header{padding:0 13px}.brand{letter-spacing:.14em}}
+@media(max-width:344px){.brand svg{width:28px}nav{gap:7px}.brand{font-size:16px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="eye" viewBox="0 0 60 52"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 26Q30 -1 58 26Q30 53 2 26ZM13 14L9 9M22 10L20 4M47 14L51 9M38 10L40 4M13 38L9 43M22 42L20 48M47 38L51 43M38 42L40 48M30 10V0M30 42V52"/><circle cx="30" cy="26" r="10.5"/><path fill="currentColor" stroke="none" d="M30 17Q31 25 37 26Q31 27 30 35Q29 27 23 26Q29 25 30 17"/></g></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21"/></symbol>
+<symbol id="expandIcon" viewBox="0 0 24 24"><path d="M9 3H3V9M15 3H21V9M3 15V21H9M15 21H21V15"/></symbol>
+<symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 11A8 8 0 1 1 5.5 17M4 5V11H10"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M19 16A9 9 0 0 1 8 4A9 9 0 1 0 19 16ZM17 2Q17 7 21 7Q17 7 17 12Q17 7 13 7Q17 7 17 2"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1Z"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M1 12C5 12 4 4 8 4S12 20 16 20S19 12 23 12"/></symbol>
+<symbol id="circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6" stroke-dasharray="1 4"/></symbol>
+<symbol id="infinite" viewBox="0 0 24 24"><path d="M12 12C7 3 1 7 1 12S7 21 12 12S23 7 23 12S17 21 12 12Z"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg aria-hidden="true"><use href="#eye"/></svg>SYGHT</div>
+<nav><!--SOURCE--><button id="guideBtn"><svg class="ico"><use href="#book"/></svg>Guide</button><span></span><button id="expand" title="Full screen" aria-label="Full screen"><svg class="ico"><use href="#expandIcon"/></svg><span>Full screen</span></button></nav>
+</header>
+<main>
+<section id="stage" aria-label="Scrying mirror">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="space"><svg id="frame" aria-hidden="true"></svg><div id="points"></div></div>
+<button id="hint"><svg class="ico"><use href="#star"/></svg>Tap a symbol to change it</button>
+</section>
+<aside><div id="settings">
+<div class="row"><h1>Ritual setup</h1><button class="round" id="reset" title="Restore default settings" aria-label="Restore default settings"><svg class="ico"><use href="#resetIcon"/></svg></button></div>
+<div class="field"><label for="set">Symbol set</label><div class="select"><svg class="ico"><use href="#moon"/></svg><select id="set"><option>Celestial</option><option>Elements</option><option>Seals</option><option hidden>Custom</option></select><svg class="ico" viewBox="0 0 24 24"><path d="M6 9L12 15L18 9"/></svg></div></div>
+<div class="field"><div class="row"><span>Symbol color</span><output id="colorname">Antique gold</output></div><div id="swatches" role="group" aria-label="Symbol color"></div></div>
+<div class="sliders">
+<label class="range"><span class="row">Brightness<output id="lightVal"></output></span><input aria-label="Brightness" id="light" type="range" min="5" max="100" value="55"></label>
+<label class="range"><span class="row">Distance from center<output id="radiusVal"></output></span><input aria-label="Distance from center" id="radius" type="range" min="50" max="100" value="88"></label>
+<label class="range"><span class="row">Symbol size<output id="sizeVal"></output></span><input aria-label="Symbol size" id="size" type="range" min="50" max="150" step="5" value="100"></label>
+</div>
+<div class="options">
+<label class="toggle row"><span><svg class="ico"><use href="#circle"/></svg>Keep ring during ritual</span><input id="ring" type="checkbox" role="switch"></label>
+<label class="toggle row"><span><svg class="ico"><use href="#wave"/></svg>Slow pulse</span><input id="pulse" type="checkbox" role="switch"></label>
+</div>
+<div class="field"><span class="label">Duration</span><div class="segments" id="duration" role="group" aria-label="Duration"></div></div>
+<div><button id="begin" class="primary"><svg class="ico"><use href="#eye"/></svg>Begin ritual</button><p class="foot">Tap anywhere or use Back to end</p></div>
+</div></aside>
+</main>
+<dialog id="guide"><div class="row"><h2>Using the mirror</h2><button class="round close" aria-label="Close guide"><svg class="ico"><use href="#x"/></svg></button></div>
+<h3>Arrange the perimeter</h3><p>Choose a set, then tap any symbol to swap it or draw your own. Your latest custom arrangement is available under Custom in the symbol set menu. Use a dim level that feels comfortable. A larger screen brings the symbols farther into your peripheral vision.</p>
+<h3>Enter the ritual</h3><p>Let your gaze rest in the black center. Blink naturally. The sky and controls disappear, and the symbols spread to fit your screen. Pulse gently varies their brightness over 14 seconds.</p>
+<h3>Return when ready</h3><p>Tap anywhere or use Back to end. Stop if you feel uncomfortable. Choose ∞ for an untimed session.</p>
+<h3>Syght 1.1 · Written in Blood</h3><p>The same Blood engine runs on Android and in this browser using WebAssembly.</p><p>The center is pure black. OLED pixels can switch off there, while backlit screens may glow. This is a visual focus aid for contemplation. Settings and drawings stay on this device.</p>
+<button class="primary close">Back to setup</button></dialog>
+<dialog id="editor"><div class="row"><h2 id="place">Change symbol</h2><button class="round close" aria-label="Close symbol editor"><svg class="ico"><use href="#x"/></svg></button></div><div class="segments" id="tabs"></div><div id="choices"></div>
+<div id="sketch" hidden><svg id="pad" viewBox="0 0 100 100" aria-label="Draw a symbol with your finger or mouse"></svg><div id="edittools"><button id="undo">Undo stroke</button><button id="clear">Clear</button></div><button class="primary" id="apply">Use drawing</button></div></dialog>
+<dialog id="finish"><svg class="ico"><use href="#eye"/></svg><h2>Ritual complete</h2><p id="timeDone"></p><button class="primary close">Return to setup</button></dialog>
+<script>
+'use strict';
+const moduleBytes=Uint8Array.from(atob('__BLOOD__'),c=>c.charCodeAt(0));
+const blood=new WebAssembly.Instance(new WebAssembly.Module(moduleBytes)).exports;
+blood.__wasm_call_ctors();
+const preset=n=>Array.from({length:8},(_,i)=>blood.syght_preset(n,i));
+
+const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],pi=Math.PI,turn=pi*2;
+const colors=[['Antique gold','#ffcf86'],['Moonstone','#f5efdf'],['Lavender','#c2a4ff'],['Ice blue','#85bfff'],['Jade','#72d5bc'],['Ember','#ff7673']];
+const names=['Celestial','Elements','Seals'],labels=['Sun','Crescent','Saturn','North star','All-seeing eye','Comet','Eclipse','Constellation','Fire','Water','Earth','Air','Spirit','Salt','Sulfur','Mercury','Gate','Dawn','Compass','Union','Roots','Mirror','Threshold','Orbit'];
+const defaults=()=>({set:0,hue:0,light:55,radius:88,size:100,ring:false,pulse:false,duration:10,items:preset(0)});
+let st=defaults(),live=false,opened=false,lock=null,timer=0,slot=0,tab=0,paths=[],active=null,dirty=false;
+try{
+ const o=JSON.parse(localStorage.getItem('syght.v1'));
+ const valid=items=>Array.isArray(items)&&items.length===8&&items.every(k=>Number.isInteger(k)?k>=0&&k<24:typeof k==='string'&&/^[ML0-9., -]+$/.test(k));
+ if(o&&valid(o.items)&&(!o.custom||valid(o.custom))&&colors[o.hue]&&[0,1,2,3].includes(o.set)&&[0,5,10,20].includes(o.duration))st={...st,...o};
+}catch{}
+for(const [i,k] of ['set','hue','light','radius','size','duration'].entries()){
+ st[k]=blood.syght_setting(i,Number.isFinite(st[k])?st[k]:defaults()[k]);
+}
+function persist(){try{localStorage.setItem('syght.v1',JSON.stringify(st))}catch{}}
+const path=(d,attr='')=>'<path d="'+d+'" '+attr+'/>',circle=(x,y,r,attr='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" '+attr+'/>',solid='fill="currentColor" stroke="none"';
+const dot=(x,y,r=1.8)=>circle(x,y,r,solid),repeat=(n,func)=>Array.from({length:n},(_,i)=>func(i)).join('');
+const rays=(n,stuff)=>repeat(n,i=>'<g transform="rotate('+360*i/n+' 50 50)">'+stuff+'</g>');
+function star(x,y,r){return '<g transform="translate('+x+' '+y+') scale('+r/10+')">'+path('M0 -10Q1 -1 7 0Q1 1 0 10Q-1 1 -7 0Q-1 -1 0 -10Z',solid)+'</g>'}
+const glyphs=[
+rays(12,path('M47 25L50 7L53 25M50 25V18M55 24L58 17','stroke-width="1.65"')+dot(58.8,14,1.3))+circle(50,50,21)+circle(50,50,16,'stroke-width="1"')+dot(50,50,4.5),
+path('M64 12A39 39 0 1 0 86 66A34 34 0 0 1 64 12ZM47 23Q11 61 62 83','stroke-width="2.2"')+star(68,40,16)+star(84,26,6)+dot(51,47),
+circle(50,50,27)+ '<ellipse cx="50" cy="50" rx="46" ry="10" transform="rotate(-31 50 50)"/>'+path('M32 48Q40 32 55 30M45 71Q59 69 66 57','stroke-width="1.3"')+star(25,17,8)+star(79,79,6),
+rays(4,path('M50 5L57 43L50 50L43 43Z M50 5V50 M57 43L76 24L68 40','stroke-width="1.9"'))+circle(50,50,25,'stroke-dasharray="1 5" stroke-width="1.2"'),
+path('M6 50Q49 4 94 50Q49 96 6 50ZM50 27V10M50 73V90M32 30L25 18M68 30L75 18M32 70L25 82M68 70L75 82M17 38L10 32M17 62L10 68M83 38L90 32M83 62L90 68')+circle(50,50,17)+star(50,50,14),
+star(33,64,27)+star(17,35,8)+path('M39 44L79 10M51 51L88 17M58 63L78 45M29 33L49 15')+dot(62,74)+dot(54,26),
+circle(50,50,29)+path('M50 21A30 30 0 0 0 50 79Q22 50 50 21Z',solid)+circle(50,50,36,'stroke-dasharray="1 6"')+star(50,17,14)+star(50,83,14)+path('M8 50H92M50 39V61')+circle(50,50,5,'fill="#030305"'),
+path('M15 58L35 28L57 54L82 29L69 78L15 58M35 28L69 78','stroke-width="1.6"')+star(15,58,10)+star(35,28,13)+star(82,29,12)+star(69,78,11)+dot(57,54,4)+dot(20,19)+dot(42,81)+dot(75,51),
+...['M12 80L50 14L88 80Z','M12 20L50 86L88 20Z','M12 20L50 86L88 20ZM16 46H84','M12 80L50 14L88 80ZM16 54H84'].map(d=>path(d)),
+circle(50,50,36)+path('M50 14L71 79L16 39H84L29 79Z'),circle(50,50,31)+path('M19 50H81'),
+path('M21 56L50 10L79 56ZM50 56V92M33 74H67'),circle(50,45,22)+path('M29 8A21 21 0 0 0 71 8M50 67V94M35 80H65'),
+path('M50 9L80 39L50 69L20 39ZM50 22V90M34 80H66M27 45H73')+dot(50,10,4),
+path('M50 7V91M23 65L50 38L77 65M15 51L50 85L85 51M16 29H84')+circle(50,29,15),
+rays(4,path('M50 7V34L64 48M35 15L50 29L65 15'))+circle(50,50,12)+dot(50,50,3),
+circle(36,50,26)+circle(64,50,26)+path('M50 8V92M10 50H90')+dot(50,50,4),
+path('M16 82L50 48L84 82M50 48V92M50 66L35 82M50 66L65 82M15 21L50 56L85 21M30 13L50 33L70 13M50 8V42')+dot(50,8,4),
+rays(2,path('M15 50L50 15L85 50M31 50L50 31L69 50M50 8V29'))+circle(50,50,9),
+path('M19 80H81M32 90V38A18 18 0 0 1 68 38V90M50 7V66M17 53H83')+circle(50,53,14),
+rays(3,'<ellipse cx="50" cy="50" rx="17" ry="39"/>')+dot(50,50,4)];
+function art(k){
+ const shape=typeof k==='string'?path(k,'stroke-width="3"'):glyphs[k];
+ return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" aria-hidden="true">'+shape+'</svg>';
+}
+function createButtons(){
+ $('points').innerHTML='';
+ st.items.forEach((k,i)=>{
+ const btn=document.createElement('button');btn.className='sigil';btn.innerHTML=art(k);btn.ariaLabel='Change '+(labels[k]||'drawing')+' at '+['top','upper right','right','lower right','bottom','lower left','left','upper left'][i];
+ btn.onclick=()=>edit(i);$('points').append(btn);
+ });
+}
+function sky(){
+ const cv=$('sky'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+ const ratio=Math.min(1.5,window.devicePixelRatio||1),w=cv.width=Math.floor(W*ratio),h=cv.height=Math.floor(H*ratio),ct=cv.getContext('2d');
+ let seed=7821;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const noise=Float32Array.from({length:65536},rnd);
+ function f(x,y){
+ let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);
+ const k=(i+j*256)&65535;return (noise[k]*(1-u)+noise[(k+1)&65535]*u)*(1-v)+(noise[(k+256)&65535]*(1-u)+noise[(k+257)&65535]*u)*v;
+ }
+ const draft=document.createElement('canvas'),a=draft.width=Math.ceil(w/2),b=draft.height=Math.ceil(h/2),dc=draft.getContext('2d'),im=dc.createImageData(a,b);
+ for(let y=0;y<b;y++)for(let x=0;x<a;x++){
+ const u=x/a,v=y/b,X=u*4,Y=v*4,q=f(X+8,Y+4),n=f(X+q*1.8,Y+q*2)+.56*f(X*2+q,Y*2)+.31*f(X*5,Y*5+q)+.18*f(X*11,Y*11)+.12*f(X*22,Y*22)+.09*rnd();
+ const d=Math.hypot((x-a/2)/Math.min(a,b),(y-b/2)/Math.min(a,b)),faint=Math.max(0,1-Math.abs(v-.93+.86*u+.27*(q-.5))*2.9);
+ const t=Math.max(0,n-.47)**2*(.18+.95*faint)*Math.max(.2,1-Math.abs(d-.45)*2.3),p=(y*a+x)*4;
+ im.data[p]=8+31*t;im.data[p+1]=7+17*t;im.data[p+2]=16+52*t;im.data[p+3]=255;
+ }
+ dc.putImageData(im,0,0);ct.drawImage(draft,0,0,w,h);
+ for(let j=0;j<W*H/195;j++){
+ const x=rnd()*w,y=rnd()*h,sz=(.23+.98*rnd()**5)*ratio;
+ ct.fillStyle=rnd()>.45?'#dac4f4':'#fde6bf';ct.globalAlpha=.16+.65*rnd();ct.beginPath();ct.arc(x,y,sz,0,turn);ct.fill();
+ if(j%94===0){ct.fillStyle='#ffe9ba';const l=ratio*(2+rnd()*4);ct.beginPath();ct.moveTo(x,y-l*1.4);ct.lineTo(x+.6*ratio,y-.55*ratio);ct.lineTo(x+l,y);ct.lineTo(x+.6*ratio,y+.55*ratio);ct.lineTo(x,y+l*1.4);ct.lineTo(x-.6*ratio,y+.55*ratio);ct.lineTo(x-l,y);ct.lineTo(x-.6*ratio,y-.55*ratio);ct.fill()}
+ }
+}
+function layout(){
+ const area=$('space'),w=area.clientWidth,h=area.clientHeight,unit=Math.min(w,h);if(!unit)return;
+ const root=$('stage').style,col=colors[st.hue][1],lum=blood.syght_light(st.light,0,0);
+ root.setProperty('--hue',col);root.setProperty('--halo',col+'77');root.setProperty('--lum',lum);
+ const sz=blood.syght_span(unit,st.size,st.radius);
+ const R=t=>blood.syght_radius(t,unit,sz,st.radius,+live,-1),rx=R(w),ry=R(h);
+ const ux=w/2,uy=h/2,m=Math.min(rx,ry),s=Math.max(.9,Math.min(1.4,unit/720));
+ const slotSize=Math.max(42,sz*1.08),gap=sz*.565,ir=Math.max(.52,1-gap/m-.068),or=1+gap/m+.02;
+ root.setProperty('--hit',slotSize+'px');root.setProperty('--sz',sz+'px');
+ $('points').style.opacity=live?'':lum;
+ const axis=(base,r)=>base+(r-1)*m;
+ const at=(a,r)=>[ux+axis(rx,r)*Math.sin(a),uy-axis(ry,r)*Math.cos(a)],point=(a,r)=>at(a,r).join(' ');
+ all('.sigil').forEach((el,i)=>{let x=blood.syght_x(w,rx,i),y=blood.syght_y(h,ry,i);el.style.left=x+'px';el.style.top=y+'px';el.inert=live});
+ const f=$('frame');f.setAttribute('viewBox','0 0 '+w+' '+h);
+ if(!blood.syght_ring(+live,+st.ring)){f.innerHTML='';return}
+ const ellipse=(r,ex='')=>'<ellipse cx="'+ux+'" cy="'+uy+'" rx="'+axis(rx,r)+'" ry="'+axis(ry,r)+'" '+ex+'/>';
+ let lines=ellipse(ir)+ellipse(ir+.025,'opacity=".55"')+ellipse(or)+ellipse(or-.025,'opacity=".6"')+ellipse(or+.014,'stroke-dasharray="1 5"');
+ lines+=ellipse((ir+or)/2,'stroke-dasharray="1 7" opacity=".55"');
+ const tick=repeat(288,i=>{
+ const a=i*turn/288,t=i%12===0?.041:i%3===0?.024:.011;
+ return 'M'+point(a,ir+.002)+'L'+point(a,ir+t)+'M'+point(a,or-.002)+'L'+point(a,or-t);
+ });lines+=path(tick,'opacity=".74"');
+ let accents='';
+ for(let i=0;i<8;i++){
+ const a=i*pi/4,b=a+pi/8,[x,y]=at(a,1),[vx,vy]=at(b,1);
+ if(!live){
+ const r=gap+unit*.006;
+ lines+=circle(x,y,r,'fill="#0b0811" fill-opacity=".94"')+circle(x,y,r*.9,'opacity=".55"')+circle(x,y,r*1.085,'stroke-dasharray="1 4" opacity=".8"');
+ }
+ const half=Math.min(.295,gap/m+.02);
+ const p=point(a+half,1),end=point(a+pi/4-half,1);
+ lines+=path('M'+p+'Q'+point(b,1.17)+' '+end+'M'+p+'Q'+point(b,.92)+' '+end,'opacity=".75"');
+ const r=m*.045;
+ accents+=star(vx,vy,r)+dot(...at(b-.112,1),1.5*s)+dot(...at(b+.112,1),1.5*s);
+ for(let r0 of [or,ir]){
+ const v=r0===or?1:-1;
+ lines+=path('M'+point(b-.024,r0)+'L'+point(b,r0+v*.042)+'L'+point(b+.024,r0)+'L'+point(b,r0-v*.042)+'Z','fill="#000"');
+ accents+=dot(...at(b,r0),1.6*s)
+ }
+ }
+ f.innerHTML=ellipse(ir,'fill="#000"')+'<g fill="none" stroke="currentColor" stroke-width="'+.85*s+'" opacity="'+(live?.44:.74)*lum+'">'+lines+'</g><g opacity="'+lum+'">'+accents+'</g>';
+}
+function controls(){
+ if(st.set===3)st.custom=st.items.slice();
+ $('set').options[3].hidden=!st.custom;
+ $('set').selectedIndex=st.set;
+ $('colorname').textContent=colors[st.hue][0];
+ all('.swatch').forEach((b,i)=>b.setAttribute('aria-pressed',i===st.hue));
+ all('#duration button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.minutes===st.duration));
+ ['light','radius','size'].forEach(k=>{
+ const el=$(k);el.value=st[k];el.style.setProperty('--v',100*(el.value-el.min)/(el.max-el.min)+'%');$(k+'Val').value=el.value+'%';
+ });
+ for(const k of ['pulse','ring'])$(k).checked=st[k];
+ layout();persist();
+}
+colors.forEach(([name,hex],i)=>{const el=document.createElement('button');el.className='swatch';el.style.setProperty('--c',hex);el.title=name;el.ariaLabel=name;el.onclick=()=>{st.hue=i;controls()};$('swatches').append(el)});
+for(let d of [5,10,20,0]){
+ const el=document.createElement('button');el.dataset.minutes=d;el.innerHTML=d?d+' min':'<svg class="ico"><use href="#infinite"/></svg>';el.ariaLabel=d?d+' minutes':'Untimed';el.onclick=()=>{st.duration=d;controls()};$('duration').append(el)
+}
+$('set').onchange=()=>{const n=$('set').selectedIndex;if(n===3&&!st.custom)return;st.set=n;st.items=n===3?st.custom.slice():preset(n);createButtons();controls()};
+['light','radius','size','pulse','ring'].forEach(k=>$(k).oninput=e=>{st[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;controls()});
+$('guideBtn').onclick=()=>$('guide').showModal();
+all('.close').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+$('reset').onclick=()=>{if(st.custom&&!confirm('Restore defaults and clear custom symbols?'))return;st=defaults();createButtons();controls()};
+$('hint').onclick=()=>edit(0);
+function edit(i){
+ slot=i;const item=st.items[slot];paths=typeof item==='string'?item.split('M').filter(Boolean).map(d=>'M'+d):[];
+ active=null;paint();showTab(typeof item==='string'?3:Math.floor(item/8));$('editor').showModal();
+}
+function pick(k){
+ if(st.items[slot]===k){$('editor').close();return}
+ if(st.set!==3&&st.custom&&st.custom.some(item=>typeof item==='string')&&!confirm('Replace the saved custom arrangement with this one?'))return;
+ st.items[slot]=k;const n=names.findIndex((_,j)=>st.items.every((item,i)=>item===blood.syght_preset(j,i)));st.set=n===-1?3:n;$('editor').close();createButtons();controls();all('.sigil')[slot].focus({preventScroll:true})}
+function showTab(n){
+ tab=n;all('#tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',i===tab));
+ $('sketch').hidden=n!==3;$('choices').hidden=n===3;$('choices').innerHTML='';
+ if(n===3)return;
+ for(let j=0;j<8;j++){
+ const k=blood.syght_preset(n,j),b=document.createElement('button');b.className='choice';b.innerHTML=art(k);b.ariaLabel=b.title=labels[k];b.setAttribute('aria-pressed',k===st.items[slot]);b.onclick=()=>pick(k);$('choices').append(b);
+ }
+}
+[...names,'Draw'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>showTab(i);$('tabs').append(b)});
+const pad=$('pad');
+function coords(e){
+ const rect=pad.getBoundingClientRect(),x=(e.clientX-rect.left)*100/rect.width-50,y=(e.clientY-rect.top)*100/rect.height-50;
+ return blood.syght_ink(x,y,45).toFixed(1)+' '+blood.syght_ink(y,x,45).toFixed(1)
+}
+function paint(){
+ pad.innerHTML=path(paths.join(''),'fill="none" stroke="'+colors[st.hue][1]+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"');
+ for(const id of ['undo','apply','clear'])$(id).disabled=!paths.length;
+}
+pad.onpointerdown=e=>{if(active!==null)return;active=e.pointerId;pad.setPointerCapture(active);const pt=coords(e);paths.push('M'+pt+'L'+pt);paint()};
+pad.onpointermove=e=>{if(active!==e.pointerId)return;paths[paths.length-1]+='L'+coords(e);paint()};
+pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=()=>{active=null};
+$('undo').onclick=()=>{paths.pop();paint()};$('clear').onclick=()=>{paths=[];paint()};$('apply').onclick=()=>{if(paths.length)pick(paths.join(''))};
+function fullscreenText(){
+ const label=document.fullscreenElement?'Exit full screen':'Full screen';
+ $('expand').title=label;$('expand').ariaLabel=label;$('expand').querySelector('span').textContent=label;
+}
+$('expand').hidden=!document.fullscreenEnabled;
+$('expand').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('expand').hidden=true}};
+async function stayAwake(){
+ if(embedded||!live||!navigator.wakeLock||lock||document.hidden)return;
+ try{const token=await navigator.wakeLock.request('screen');if(!live||lock){token.release();return}lock=token;token.onrelease=()=>{if(lock===token)lock=null}}catch{}
+}
+function syghtBack(){
+ const dialog=document.querySelector('dialog[open]');
+ if(dialog){dialog.close();return true}
+ if(live){stop();return true}
+ return false;
+}
+let pulseFrame=0;
+function pulse(){
+ if(!live||!st.pulse)return;
+ $('points').style.opacity=blood.syght_light(st.light,1,performance.now()-startTime);
+ pulseFrame=requestAnimationFrame(pulse);
+}
+function syghtResume(){
+ if(!live)return;
+ clearTimeout(timer);
+ const elapsed=performance.now()-startTime;
+ if(blood.syght_session(1,0,st.duration,elapsed)===2){stop(true);return}
+ const wait=blood.syght_remaining(st.duration,elapsed);
+ if(wait>0)timer=setTimeout(syghtResume,Math.ceil(wait));
+}
+const embedded=location.protocol==='about:' || document.baseURI.startsWith('https://syght.invalid/');
+if(embedded){$('expand').hidden=true;document.querySelector('nav>span').hidden=true}
+let startTime;
+let priorScroll=0;
+function start(){
+ if(live)return;
+ priorScroll=window.scrollY;startTime=performance.now();opened=false;live=blood.syght_session(0,1,st.duration,0)===1;document.body.classList.add('live');
+ document.title='Syght Session';
+ if(!embedded&&document.fullscreenEnabled&&!document.fullscreenElement){
+  try{document.documentElement.requestFullscreen().then(()=>{if(live)opened=true;else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}).catch(()=>{})}catch{}
+ }
+ if(!embedded)stayAwake();layout();syghtResume();pulse();
+}
+function stop(done=false){
+ if(!live)return;live=blood.syght_session(1,2,st.duration,0)===1;document.title='Syght · Scrying Mirror';
+ clearTimeout(timer);cancelAnimationFrame(pulseFrame);
+ if(lock){lock.release().catch(()=>{});lock=null}
+ document.body.classList.remove('live');
+ if(opened&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ opened=false;layout();window.scrollTo(0,priorScroll);
+ if(done){$('timeDone').textContent=st.duration+' minutes elapsed.';$('finish').showModal()}else $('begin').focus({preventScroll:true})
+}
+$('begin').onclick=start;
+$('stage').onclick=()=>{if(live)stop()};
+document.addEventListener('keydown',e=>{if(live&&['Escape',' ','Enter'].includes(e.key)){e.preventDefault();stop()}});
+document.addEventListener('fullscreenchange',()=>{fullscreenText();if(live&&opened&&!document.fullscreenElement)stop();else layout()});
+document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden){syghtResume();if(live)stayAwake()}});
+window.addEventListener('pagehide',()=>stop());
+let delay;
+new ResizeObserver(()=>{layout();if(!live){clearTimeout(delay);delay=setTimeout(sky,80)}}).observe($('stage'));
+createButtons();controls();sky();
+</script>
+</body>
+</html>

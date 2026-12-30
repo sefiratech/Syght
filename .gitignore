@@ -1,0 +1,13 @@
+out/
+node_modules/
+.blood/
+*.apk
+*.idsig
+*.jks
+*.key
+*.p12
+*.keystore
+*.pem
+local.properties
+.env
+.env.*

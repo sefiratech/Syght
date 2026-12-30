@@ -1,0 +1,12 @@
+<resources>
+    <color name="night">#110D1D</color>
+    <style name="Syght" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#EAC586</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

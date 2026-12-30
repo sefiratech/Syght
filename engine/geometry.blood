@@ -1,0 +1,47 @@
+namespace engine
+
+// Pixel units. The radius limits how large a symbol can be without overlap.
+@export("syght_span")
+pub fn span(unit: f64, size: i32, distance: i32) -> f64 {
+    let chosen = 0.104 * setting(4,size).to_f64()
+    let limit = 0.21 * setting(3,distance).to_f64()
+    unit.max(0.0) * chosen.min(limit) / 100.0
+}
+
+// inset is four density-independent pixels on Android. A negative value
+// selects the original browser frame profile (its ornaments are narrower).
+@export("syght_radius")
+pub fn radius(axis: f64, unit: f64, diameter: f64, distance: i32, live: i32, inset: f64) -> f64 {
+    let pad = if inset < 0.0 {
+        (0.091*unit).max(0.65*diameter+5.0)
+    } else {
+        (0.095*unit).max(0.66*diameter+inset)
+    }
+    let extent = if live == 0 { unit } else { axis }
+    (extent*0.5-pad).max(0.0) * setting(3,distance).to_f64() / 100.0
+}
+
+@export("syght_x")
+pub fn x(width: f64, rx: f64, slot: i32) -> f64 {
+    width*0.5 + rx*(slot.to_f64()*std.f64.TAU/8.0).sin()
+}
+@export("syght_y")
+pub fn y(height: f64, ry: f64, slot: i32) -> f64 {
+    height*0.5 - ry*(slot.to_f64()*std.f64.TAU/8.0).cos()
+}
+
+@export("syght_hit")
+pub fn hit(dx: f64, dy: f64, diameter: f64, minimum: f64) -> i32 {
+    let reach = (diameter*0.62).max(minimum)
+    if dx*dx + dy*dy < reach*reach { return 1 }
+    0
+}
+
+// Project a stroke into the circular drawing pad without changing bearing.
+// To obtain y, exchange the two inputs. Both coordinates are relative to center.
+@export("syght_ink")
+pub fn ink(axis: f64, other: f64, limit: f64) -> f64 {
+    if !axis.is_finite() || !other.is_finite() { return 50.0 }
+    let length = (axis*axis + other*other).sqrt()
+    50.0 + axis / (length/limit.clamp(1.0,50.0)).max(1.0)
+}
